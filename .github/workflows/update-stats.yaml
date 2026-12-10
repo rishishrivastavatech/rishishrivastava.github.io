@@ -35,7 +35,13 @@ jobs:
             -H "Content-Type: application/json" \
             -d "$PAYLOAD")
 
-          COUNT=$(echo "$RESPONSE" | jq -r '.[0] | (.followerCount // .followersCount // .follower_count // .followers_count // .followers // empty)')
+          COUNT=$(echo "$RESPONSE" | jq -r '
+            if type == "array" then
+              .[0] | (.followerCount // .followersCount // .follower_count // .followers_count // .followers // empty)
+            else
+              empty
+            end
+          ')
 
           if [[ "$COUNT" =~ ^[0-9]+$ ]]; then
             FORMATTED=$(LC_NUMERIC=en_US.UTF-8 printf "%'d+" "$COUNT")
