@@ -1,4 +1,4 @@
-name: Deploy Portfolio to GitHub Pages
+name: Deploy rishishrivastava to GitHub Pages
 
 on:
   push:
