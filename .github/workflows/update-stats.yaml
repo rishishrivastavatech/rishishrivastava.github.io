@@ -25,7 +25,7 @@ jobs:
           fi
 
           PAYLOAD=$(jq -n --arg url "$LINKEDIN_URL" '{
-            profileScraperMode: "Profile details",
+            profileScraperMode: "Profile details no email ($4 per 1k)",
             urls: [$url]
           }')
 
