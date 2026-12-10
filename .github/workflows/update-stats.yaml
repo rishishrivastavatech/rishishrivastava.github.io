@@ -15,16 +15,37 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch Follower Count & Update JSON
         env:
-          API_KEY: ${{ secrets.LINKEDIN_SCRAPER_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          APIFY_ACTOR: harvestapi~linkedin-profile-scraper
+          LINKEDIN_URL: https://www.linkedin.com/in/rishi-shrivastava-tech
         run: |
-          # Example calling a third-party profile API for rishi-shrivastava-tech
-          COUNT=$(curl -s -H "Authorization: Bearer $API_KEY" \
-            "https://api.example.com/v1/linkedin/profile?url=https://www.linkedin.com/in/rishi-shrivastava-tech" \
-            | jq -r '.followers_count')
+          if [ -z "$APIFY_TOKEN" ]; then
+            echo "Error: APIFY_TOKEN repository secret is not set."
+            exit 1
+          fi
 
-          if [ "$COUNT" != "null" ] && [ -n "$COUNT" ]; then
-            FORMATTED=$(printf "%'d+" "$COUNT")
-            echo "{\"linkedinFollowers\": \"$FORMATTED\", \"lastUpdated\": \"$(date +%F)\"}" > public/stats.json
+          PAYLOAD=$(jq -n --arg url "$LINKEDIN_URL" '{
+            profileScraperMode: "Profile details",
+            urls: [$url]
+          }')
+
+          RESPONSE=$(curl -sS -X POST \
+            "https://api.apify.com/v2/acts/${APIFY_ACTOR}/run-sync-get-dataset-items" \
+            -H "Authorization: Bearer $APIFY_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD")
+
+          COUNT=$(echo "$RESPONSE" | jq -r '.[0] | (.followerCount // .followersCount // .follower_count // .followers_count // .followers // empty)')
+
+          if [[ "$COUNT" =~ ^[0-9]+$ ]]; then
+            FORMATTED=$(LC_NUMERIC=en_US.UTF-8 printf "%'d+" "$COUNT")
+            jq -n \
+              --arg followers "$FORMATTED" \
+              --arg updated "$(date +%F)" \
+              '{linkedinFollowers: $followers, lastUpdated: $updated}' > public/stats.json
+          else
+            echo "Unexpected API response: $RESPONSE"
+            exit 1
           fi
       - name: Commit updated stats
         run: |
