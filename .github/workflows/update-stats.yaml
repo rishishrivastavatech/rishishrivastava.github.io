@@ -44,7 +44,15 @@ jobs:
           ')
 
           if [[ "$COUNT" =~ ^[0-9]+$ ]]; then
-            FORMATTED=$(LC_NUMERIC=en_US.UTF-8 printf "%'d+" "$COUNT")
+            FORMATTED=$(awk -v c="$COUNT" 'BEGIN {
+              if (c >= 1000) {
+                s = sprintf("%.1f", c / 1000);
+                sub(/\.0$/, "", s);
+                printf "%sk+", s;
+              } else {
+                printf "%d+", c;
+              }
+            }')
             jq -n \
               --arg followers "$FORMATTED" \
               --arg updated "$(date +%F)" \
